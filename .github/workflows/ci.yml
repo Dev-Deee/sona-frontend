@@ -1,7 +1,8 @@
 name: Frontend CI
 
 # 1. Lint, format check, typecheck, tests (≥ 80% coverage on calculator logic), production build.
-# 2. Build the Docker image (nginx). On pushes to develop/main it is published to GHCR
+# 2. Build the Linux desktop app (AppImage) and upload it as a workflow artifact.
+# 3. Build the Docker image (nginx). On pushes to develop/main it is published to GHCR
 #    (ghcr.io/<owner>/sona-frontend:<branch> and :sha-<commit>); pull requests only build it.
 # Deployment is intentionally not automated yet.
 on:
@@ -45,6 +46,25 @@ jobs:
           files: coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+
+  appimage:
+    name: Linux AppImage
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Build AppImage
+        run: npm run dist:appimage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sona-AppImage
+          path: release/*.AppImage
+          if-no-files-found: error
 
   image:
     name: Docker image
