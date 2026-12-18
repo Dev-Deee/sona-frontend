@@ -44,6 +44,8 @@ Calculators, history, local presets, themes and units all work without the backe
 | `npm test` / `npm run test:run`   | Vitest (watch / once)                                     |
 | `npm run test:coverage`           | Tests with coverage; fails under 80 % on calculator logic |
 | `npm run lint` · `npm run format` | ESLint · Prettier                                         |
+| `npm run desktop`                 | Build, then open the app in an Electron window            |
+| `npm run dist:appimage`           | Build the Linux desktop app to `release/*.AppImage`       |
 
 ## Project layout
 
@@ -112,7 +114,8 @@ maps `host.docker.internal` for Linux.
 - `main` is reserved for releases/deployment: merge `develop` → `main` only to ship.
 - `.github/workflows/ci.yml` runs on pull requests into `develop`/`main` and on pushes to them:
   1. build and the full test suite (with the coverage gate);
-  2. a Docker image build. Pushes to `develop`/`main` publish it to GitHub Container Registry as
+  2. a Linux AppImage build, uploaded as the `Sona-AppImage` workflow artifact;
+  3. a Docker image build. Pushes to `develop`/`main` publish it to GitHub Container Registry as
      `ghcr.io/dev-deee/sona-frontend:<branch>` and `:sha-<commit>`; pull requests only build it.
 
 ```bash
@@ -133,5 +136,13 @@ will be added when we go live. The manual steps below describe the intended Verc
 
 - **Android Chrome:** menu → _Install app_.
 - **iOS Safari:** Share → _Add to Home Screen_.
+- **Linux desktop:** download `Sona-<version>-x86_64.AppImage` (the CI artifact, or build it with
+  `npm run dist:appimage`), then `chmod +x Sona-*.AppImage` and run it. If it will not start, install
+  FUSE 2 (`sudo apt install libfuse2t64` on Ubuntu 24.04+, `libfuse2` on older releases).
+
+The desktop app is an Electron shell (`electron/main.cjs`) around the same production build. It
+serves `dist/` from a private `app://sona` origin, skips the service worker (every file is already
+local), opens external links in your browser, and sends API requests to `api.trysona.io` with the
+`https://trysona.io` origin so the backend's CORS settings need no change.
 
 After the first visit the whole app (all ten tabs) works with no connection.

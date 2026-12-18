@@ -30,3 +30,6 @@ dev-dist
 .vscode/*
 .env
 .env.local
+
+# Desktop (Electron / AppImage) build output
+release
